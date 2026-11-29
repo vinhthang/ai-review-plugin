@@ -77,3 +77,9 @@ Respect repository-local `.golangci.yml`, `staticcheck.conf`, and `go.mod` langu
   - In table-driven subtests (`t.Run`), verify parallel subtests (`t.Parallel()`) do not share mutable fixtures unsafely (and check `go.mod` version before flagging loop-variable capture on Go < 1.22).
 - Suggest missing tests for concrete changed correctness, concurrency, error, or boundary failure modes. Favor deterministic synchronization over `time.Sleep`-based race tests.
 - Treat pure formatting/import-order notes already reported by `gofmt` / `golangci-lint` as P2 advisory unless they mask a functional bug.
+
+#### Distributed Microservices, Fencing & Trace Propagation Hazards
+- **Unfenced Distributed Locks (`P1`)**: Acquiring Redis `SET key val NX PX ttl` locks without a unique owner token + atomic Lua compare-and-delete release script, or performing downstream DB mutations without monotonic fencing tokens, risks split-brain corruption when a goroutine pauses past TTL.
+- **Naive Retries Without Idempotency (`P1`)**: Retrying non-GET HTTP/gRPC/broker operations without forwarding an `Idempotency-Key` header/property or bounding attempts with exponential backoff + jitter + `ctx.Done()` selection.
+- **Lost OpenTelemetry `traceparent` Across Async Boundaries (`P1`)**: Publishing or consuming Kafka/Pulsar messages without `otel.GetTextMapPropagator().Inject(ctx, carrier)` / `Extract(ctx, carrier)` per individual message, or detaching spans onto `context.Background()` on request paths.
+- **Breaking Wire/API Contracts (`P1`)**: Altering Protobuf field numbers/types or removing JSON fields on exported service payloads without `buf breaking` / `oasdiff` verification.

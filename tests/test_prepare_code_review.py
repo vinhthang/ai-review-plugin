@@ -678,3 +678,18 @@ def test_ac_056_swift_and_kotlin_conventions_and_scoped_linters(tmp_path: Path) 
     skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
     for doc_token in ("swiftlint", "swift-format", "ktlint", "detekt", "kotlin.md", "swift.md"):
         assert doc_token in skill_text, f"Missing '{doc_token}' in SKILL.md"
+
+
+def test_prepare_code_review_scripts_shim_and_rule_path() -> None:
+    shim = PLUGIN_ROOT / "scripts" / "prepare_code_review.py"
+    assert shim.is_file(), f"Missing forwarding shim at {shim}"
+    proc = subprocess.run(
+        [sys.executable, str(shim), "--help"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "--repo" in proc.stdout
+
+    rules_text = (PLUGIN_ROOT / "rules" / "ai-review.md").read_text(encoding="utf-8")
+    assert "skills/code-review/scripts/prepare_code_review.py" in rules_text

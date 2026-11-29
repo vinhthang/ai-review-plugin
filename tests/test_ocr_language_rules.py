@@ -260,6 +260,16 @@ class TestOcrLanguageRules(unittest.TestCase):
         )
         self.assertEqual([name for name, _ in resolved], ["build_gradle.md", "kotlin.md", "swift.md"])
 
+    def test_distributed_microservices_java_and_go_rules(self):
+        """Verify distributed microservice, dual-write, fencing, and W3C traceparent rules exist."""
+        java_text = (self.rule_docs_dir / "java.md").read_text(encoding="utf-8")
+        for marker in ("Transactional Outbox", "AFTER_COMMIT", "Self-Invocation", "traceparent"):
+            self.assertIn(marker, java_text, f"Missing '{marker}' in java.md")
+
+        go_text = (self.rule_docs_dir / "go.md").read_text(encoding="utf-8")
+        for marker in ("fencing", "Idempotency-Key", "GetTextMapPropagator", "buf breaking"):
+            self.assertIn(marker, go_text, f"Missing '{marker}' in go.md")
+
 
 if __name__ == "__main__":
     unittest.main()

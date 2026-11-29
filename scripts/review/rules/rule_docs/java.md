@@ -67,3 +67,12 @@ When reviewing `*Test.java`, `*UnitTest.java`, `*IntegrationTest.java`, or `*Con
 5. **Centralized `application-test.yaml` with `@ActiveProfiles("test")`**:
    - Do not repeat common infrastructure-disabling properties (such as `"spring.cloud.consul.enabled=false"`, `"spring.cloud.discovery.enabled=false"`, `"vedge.otel.sdk.disabled=true"`) inline inside `@SpringBootTest(properties = {...})` across individual test classes.
    - Define shared test properties once in `src/test/resources/application-test.yaml` (or `application-test.properties`) and annotate the test class with `@ActiveProfiles("test")`.
+
+#### Distributed Microservices, Spring Transactions & Event-Bus Hazards
+Flag confirmed violations in changed hunks as `P0`/`P1` blocking issues after verifying callers:
+- **Naked Dual-Writes & Phantom Events (`P0`/`P1`)**: Calling `pulsarTemplate.send(...)`, `kafkaTemplate.send(...)`, or mutating Feign clients inside or immediately after a `@Transactional` DB write without a Transactional Outbox (`FOR UPDATE SKIP LOCKED`) or `TransactionalEventListener(phase = AFTER_COMMIT)` risks silent state divergence on rollback or broker failure.
+- **Spring AOP Proxy Self-Invocation (`P1`)**: Calling a `@Transactional`, `@Async`, `@Retryable`, or `@Cacheable` method via `this.method()` on the same bean silently bypasses the Spring proxy (no transaction, retry, or async boundary).
+- **Check-Then-Act Without DB/Cache Atomicity (`P1`)**: Implementing idempotent writes via `existsBy...()` followed by `save()` without a unique DB constraint or atomic `INSERT ... ON CONFLICT` / Redis `SET NX` invites TOCTOU duplicate processing under concurrent pods.
+- **Swallowed Broker / Feign Failures (`P1`)**: Catching `Exception` around async publishes or downstream HTTP calls and logging-only without DLQ routing, outbox retry state, or propagation.
+- **Breaking Event / REST Schema Evolution (`P1`)**: Renaming, re-typing, or dropping non-optional DTO/Avro/Protobuf fields without preserving backward-compatible defaults or staging an Expand-and-Contract rollout.
+- **Missing W3C `traceparent` Propagation (`P2`/`P1`)**: Producing or consuming Pulsar/Kafka batches without per-message trace context extraction (never bind an entire message batch to a single parent span).
