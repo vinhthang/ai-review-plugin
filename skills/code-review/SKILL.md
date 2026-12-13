@@ -5,7 +5,7 @@ description: Perform a fast, single-agent peer review on code changes using loca
 
 # Code Review
 
-Review uncommitted changes, staged diffs, or branch comparisons directly inside the current agent. Execute the entire review in-process—do not spawn subagents, timers, or external review engines, and do not write `review.md`, `review.json`, or `docs/adr/` files into the repository.
+Review uncommitted changes, staged diffs, or branch comparisons directly for `1–3` changed files when session context `<150k` tokens (`<80` steps). When reviewing `>=4` changed files or when session context exceeds `150k` tokens (`>=80` steps), delegate to the read-only `diff-auditor` subagent (`invoke_subagent(TypeName="diff-auditor", ...)` paired with `schedule(DurationSeconds=360, TimerCondition="any")`) or `run_workflow` with `~/.gemini/config/packs/workflows/parallel_code_review.py` to keep `28 KB` diffs out of the main context window. Do not write `review.md`, `review.json`, or `docs/adr/` files into the repository.
 
 ## 1. Collect Diff, Repo Conventions & Scoped Lints
 

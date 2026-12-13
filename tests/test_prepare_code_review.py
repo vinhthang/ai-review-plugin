@@ -448,7 +448,7 @@ def test_ac_052_1_and_ac_052_2_conventions_and_scoped_linters(tmp_path: Path) ->
 
 def test_ac_053_and_ac_054_skill_and_rule_contracts() -> None:
     skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "invoke_subagent" not in skill_text
+    assert "diff-auditor" in skill_text
     assert "peer_review.py" not in skill_text
     for line in skill_text.splitlines():
         if "docs/adr/" in line or "review.md" in line:

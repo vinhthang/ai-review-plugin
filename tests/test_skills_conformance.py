@@ -106,7 +106,7 @@ def test_code_review_skill_conformance():
     assert "Ground A" in content
     assert "Ground B" in content
 
-    assert "invoke_subagent" not in content
+    assert "diff-auditor" in content
     assert "manage_subagents" not in content
     assert "scripts/peer_review.py" not in content
     assert "docs/tech_debt" not in content
