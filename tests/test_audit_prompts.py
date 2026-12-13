@@ -122,3 +122,26 @@ def test_prior_review_rebuttal_evaluation_prompt(mock_popen, target_and_repo, tm
     assert "Flag regressions only if new defects were introduced." in prompt_text
     assert "<prior_review_context>" in prompt_text
     assert "Demanded inline powershell in markdown documentation." in prompt_text
+
+
+@patch("peer_review.subprocess.Popen")
+def test_mode_design_includes_counterexample_and_subtraction_razor(mock_popen, target_and_repo, monkeypatch):
+    monkeypatch.setenv("AI_REVIEW_ENGINE", "codex")
+    target, repo = target_and_repo
+    _make_mock_popen(mock_popen)
+
+    test_args = [
+        "scripts/peer_review.py",
+        "--target", target,
+        "--mode", "design",
+        "--repo", repo,
+        "--no-spec",
+    ]
+    with pytest.raises(SystemExit) as exc:
+        _main(test_args)
+    assert exc.value.code == 0
+
+    prompt_text = mock_popen.call_args[0][0][-1]
+    assert "Constructive Counterexample Search" in prompt_text
+    assert "Subtraction Razor" in prompt_text
+    assert "Documentation vs Code Guardrail:" not in prompt_text

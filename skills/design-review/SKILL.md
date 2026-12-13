@@ -41,6 +41,7 @@ stateDiagram-v2
    python3 <plugin-dir>/scripts/peer_review.py --target <resolved_design> --mode design --repo <repo_root> --spec <resolved_spec> --output-file review.json [--prior-review <path>]
    ```
    *(Run `run_command` with `WaitMsBeforeAsync: 10000, NotificationTimeoutSeconds: 180` and end the turn if backgrounded—never poll with timers.)*
+   - **Zero-History Epistemic Falsification:** `peer_review.py --mode design` runs in an isolated zero-history process to prevent carried Thought Signature confirmation bias, applying **Constructive Counterexample Search** (concrete input + interleaving breaking `INV-1..N` / `State × Event` transitions) and the **Subtraction Razor** (flagging unbacked mirrored state, dead abstractions, or multi-option ADRs missing an Inversion Bound).
 4. **Evaluate Verdict:**
    - **`1. Clean`** (No P0/P1 issues): Transition directly to **Governance**.
    - **`2. Defects Found`** (P0 or P1 issues present): Transition to **Remediation**.
