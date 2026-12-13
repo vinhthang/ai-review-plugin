@@ -65,3 +65,11 @@ Respect repository-local `clippy.toml` and `rustfmt.toml` first when present; ot
 - **Conversion Cost Naming (`C-CONV`)**: Follow standard Rust prefix semantics on public methods—`as_*` (free borrow-to-borrow view), `to_*` (expensive borrow-to-owned conversion/clone), and `into_*` (ownership-consuming conversion).
 - **Crate Error Boundary (`thiserror` vs `anyhow`) & `#[must_use]` (`C-GOOD-ERR`, `C-MUST-USE`)**: Prefer structured typed errors (`std::error::Error` / `thiserror`) at reusable library crate boundaries and `anyhow`/`eyre` at binary/application boundaries; annotate pure functions, builders, and guard types whose ignored return value is almost certainly a bug with `#[must_use]`.
 - **Forward Compatibility (`#[non_exhaustive]`)**: Consider `#[non_exhaustive]` on public enums and config structs expected to gain variants/fields without semver-breaking downstream matches.
+
+#### Rust 2024 Edition & Process-Global Soundness Traps
+- **Environment Mutation UB (`P1`)**: `std::env::set_var` and `std::env::remove_var` are `unsafe` in Rust 2024 and cause undefined behavior if any other thread reads/writes the process environment concurrently (including parallel `cargo test` threads); avoid them in library/async paths and serialize or avoid them in tests.
+- **Mutable Statics & Inner `unsafe` (`P1`)**: Replace `static mut` with `OnceLock`, `LazyLock`, or atomics; inside `unsafe fn`, isolate raw operations in narrow `unsafe {}` blocks with explicit safety comments (`unsafe_op_in_unsafe_fn`).
+
+#### Testing Hygiene (`#[test]` / `#[tokio::test]`) & Exclusions
+- **Do not report** `.unwrap()`, `.expect(...)`, `panic!`, or `.clone()` inside `#[test]` or `#[cfg(test)]` test code—panicking on failure is standard idiomatic Rust testing.
+- **Real Test Defects (`P1`)**: Flag tests with zero assertions or vacuous checks (`assert!(true)`), holding `std::sync::Mutex` guards across `.await` inside `#[tokio::test]`, and unsynchronized mutation of process-global `std::env::set_current_dir` or env vars across parallel tests.

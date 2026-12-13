@@ -270,6 +270,54 @@ class TestOcrLanguageRules(unittest.TestCase):
         for marker in ("fencing", "Idempotency-Key", "GetTextMapPropagator", "buf breaking"):
             self.assertIn(marker, go_text, f"Missing '{marker}' in go.md")
 
+    def test_java_coding_conventions_cpp_systems_and_tool_names(self):
+        """Verify Java Checkstyle/Lombok conventions, C++ lifetime/UB rules, and native tool names."""
+        java_text = (self.rule_docs_dir / "java.md").read_text(encoding="utf-8")
+        for marker in (
+            "Java Coding Conventions",
+            "AvoidStarImport",
+            "UPPER_SNAKE_CASE",
+            "@Entity",
+            "Thread.currentThread().interrupt()",
+        ):
+            self.assertIn(marker, java_text, f"Missing '{marker}' in java.md")
+
+        cpp_text = (self.rule_docs_dir / "cpp.md").read_text(encoding="utf-8")
+        for marker in ("string_view", "iterator", "narrowing"):
+            self.assertIn(marker, cpp_text, f"Missing '{marker}' in cpp.md")
+
+        for doc_name in ("java.md", "go.md", "python.md", "kotlin.md"):
+            content = (self.rule_docs_dir / doc_name).read_text(encoding="utf-8")
+            self.assertNotIn("`file_read`", content, f"Legacy tool `file_read` in {doc_name}")
+            self.assertNotIn("`code_search`", content, f"Legacy tool `code_search` in {doc_name}")
+
+    def test_go_java_rust_manifests_and_deep_rules(self):
+        """Verify go.mod routing and hardened Go, Java, and Rust language/manifest packs."""
+        self.assertEqual([r[0] for r in resolve_rules_for_paths(["go.mod", "services/order/go.mod"])], ["go.md"])
+
+        go_text = (self.rule_docs_dir / "go.md").read_text(encoding="utf-8")
+        for marker in ("go.mod", "slog", "//nolint:"):
+            self.assertIn(marker, go_text, f"Missing '{marker}' in go.md")
+
+        java_text = (self.rule_docs_dir / "java.md").read_text(encoding="utf-8")
+        self.assertIn("virtual thread", java_text.lower(), "Missing virtual thread guidance in java.md")
+
+        pom_text = (self.rule_docs_dir / "pom_xml.md").read_text(encoding="utf-8")
+        for marker in ("dependencyManagement", "<scope>test</scope>", "annotationProcessorPaths", "Do not report"):
+            self.assertIn(marker, pom_text, f"Missing '{marker}' in pom_xml.md")
+
+        gradle_text = (self.rule_docs_dir / "build_gradle.md").read_text(encoding="utf-8")
+        for marker in ("testImplementation", "allowInsecureProtocol", "Do not report"):
+            self.assertIn(marker, gradle_text, f"Missing '{marker}' in build_gradle.md")
+
+        rust_text = (self.rule_docs_dir / "rust.md").read_text(encoding="utf-8")
+        for marker in ("#[test]", "set_var", "Do not report"):
+            self.assertIn(marker, rust_text, f"Missing '{marker}' in rust.md")
+
+        cargo_text = (self.rule_docs_dir / "cargo_toml.md").read_text(encoding="utf-8")
+        for marker in ("[lints", "workspace = true", "Do not report"):
+            self.assertIn(marker, cargo_text, f"Missing '{marker}' in cargo_toml.md")
+
 
 if __name__ == "__main__":
     unittest.main()

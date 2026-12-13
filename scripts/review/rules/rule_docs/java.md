@@ -1,5 +1,5 @@
 #### Obvious Typos or Spelling Errors
-- Spelling errors in variable names, method names, or class names at their declaration sites (confirm by searching for naming conventions of similar identifiers using `code_search`)
+- Spelling errors in variable names, method names, or class names at their declaration sites (confirm by searching for naming conventions of similar identifiers via repository search / `codegraph_*`)
 - Strings in log messages or exception messages containing spelling errors that affect readability
 - Do not report spelling errors at reference sites, as these are typically determined by the declaration
 
@@ -9,20 +9,20 @@
 - Large blocks of commented-out code (with no apparent intent to preserve)
 
 #### Logic Error Detection
-- Incorrect if-condition logic (use `file_read` to examine surrounding context and confirm expected logic)
+- Incorrect if-condition logic (use `read_file` to examine surrounding context and confirm expected logic)
 - Boundary condition handling errors (pay special attention to index and array length checks)
 - Misuse of boolean logic operators (precedence and short-circuit evaluation issues)
 - Obvious infinite loops or recursion without termination conditions
 - Use of return/break/continue where exiting is not intended
 - Missing break statements in switch cases causing unintended fall-through
 - Intentional fall-through lacking explanatory comments
-- Code patterns that may cause NPE (confirm risk by inspecting the data source call chain using `file_read` and `code_search`)
+- Code patterns that may cause NPE (confirm risk by inspecting the data source call chain using `read_file` and repository search)
 - Missing parentheses in logical expressions that may cause execution order to differ from intent
 
 #### Severe Performance Issues
-- Database queries executed inside loops (use `code_search` to confirm whether the method call involves database operations)
+- Database queries executed inside loops (inspect the callee via `read_file` / repository search to confirm whether the method call involves database operations)
 - N+1 query problems (suggest batch query optimizations)
-- Processing large datasets without pagination (use `file_read` to understand data scale and processing context)
+- Processing large datasets without pagination (use `read_file` to understand data scale and processing context)
 - Inefficient algorithm implementations in nested loops (O(n^2) or higher complexity where a more optimal solution exists)
 
 #### Thread Safety Issue Detection
@@ -34,7 +34,7 @@ Only flag thread safety issues in the following cases:
 
 Do not report in the following cases:
 - **Local variables within methods**: These are inherently thread-safe, as each thread has its own copy
-- **Single-threaded context usage**: No evidence of multi-threaded invocation (confirm by searching for relevant call contexts using `code_search`)
+- **Single-threaded context usage**: No evidence of multi-threaded invocation (confirm by searching for relevant call contexts)
 - **Read-only operations**: Even with non-thread-safe data structures, if only read operations are performed
 - **Immutable objects**: References to final fields pointing to immutable objects
 - **Proper synchronization already in place**: Code already uses synchronized, Lock, atomic classes, or other correct synchronization mechanisms
@@ -48,6 +48,16 @@ Respect repository-local `checkstyle.xml`, `pmd.xml`, Spotless, and `.editorconf
 - **Numeric, Currency & String Pitfalls (*Effective Java* Items 60–61)**: Never use `float`/`double` or `new BigDecimal(double)` for monetary/exact decimal calculations—use `BigDecimal.valueOf(...)` or `new BigDecimal(String)`; guard boxed primitive unboxing (`Integer`/`Long`/`Boolean`) against `NullPointerException`; specify `StandardCharsets.UTF_8` / `Locale.ROOT` explicitly on byte conversions and case folding.
 - **Streams, Immutability & Modern Java 17/21 (*Effective Java* Items 17, 45–48)**: Keep Stream pipeline lambdas pure and side-effect-free (do not mutate external `ArrayList`/`HashMap` inside `forEach`/`map`); prefer `List.of`/`Map.of`/`Set.of`, `record` value carriers, `sealed` hierarchies, and exhaustive pattern-matching `switch` expressions where supported by the project's Java target.
 - **Structured / Parameterized Logging (SLF4J)**: Use parameterized placeholders (`log.info("Processed item {}", id)`) rather than string concatenation, pass `Throwable` as the final argument (`log.error("Failed for {}", id, ex)`), and never log secrets, tokens, or credentials.
+
+#### Java Coding Conventions, Checkstyle & Spring/Lombok Hygiene
+Honor repository-local `checkstyle.xml`, Spotless (`pom.xml` / `build.gradle`), `pmd.xml`, and `.editorconfig` first; when deterministic linters did not run on the diff, check these rules on changed lines (`P1` for runtime/JPA/concurrency hazards, `P2` for pure style):
+- **Imports & Dependencies (`AvoidStarImport`, `P2`, or `P1` if shaded/wrong test runner)**: Avoid wildcard imports (`import pkg.*;`); never import shaded or internal transitive packages (`*.shaded.*`, `*.internal.*`, `com.google.common.annotations.VisibleForTesting` in prod); do not mix JUnit 4 (`org.junit.Test`/`Assert`) or `org.apache.commons.lang.*` (v2) into JUnit 5 (`org.junit.jupiter.*`) / `commons-lang3` codebases.
+- **Naming & Constant Immutability (`P2`, `P1` if mutable shared state)**: Reserve `UPPER_SNAKE_CASE` strictly for deeply immutable `static final` constants (`Collections.unmodifiable*`, `List.of`, primitives, `String`, `Pattern`); mutable `static final` collections/arrays are shared-state hazards (`P1`) or must use `lowerCamelCase` when intentionally internal; treat acronyms as words (`HttpClient`, `OrderXmlParser`, `customerId`).
+- **Dependency Injection, Visibility & Utility Classes (`P2`)**: Prefer constructor injection with `private final` fields (`@RequiredArgsConstructor` or explicit constructor) over `@Autowired` field injection in production beans; mark static-only utility classes `final` with a `private` constructor; avoid non-`private` mutable fields.
+- **Lombok & JPA `@Entity` Discipline (`P1` Blocking)**: Never place `@Data`, default `@EqualsAndHashCode`, or unexcluded `@ToString` on JPA `@Entity` classes—lazy associations trigger N+1 fetches, `LazyInitializationException`, recursive `StackOverflowError`, or broken `Set`/`Map` hash codes when `@GeneratedValue` IDs assign post-persist. Use `@Getter`/`@Setter`, `@ToString.Exclude` on relations, and ID/natural-key `equals`/`hashCode`.
+- **Braces, Modifiers & Magic Literals (`P2`)**: Always use `{}` braces on `if`, `else`, `for`, and `while` bodies (`NeedBraces`); follow canonical JLS modifier order (`public protected private abstract default static final`); keep overloaded methods adjacent; extract domain magic numbers/strings into named constants or typed `@ConfigurationProperties`.
+- **Exception & Interrupt Discipline (`P1` Blocking)**: Never swallow `InterruptedException` without calling `Thread.currentThread().interrupt()` (unless rethrowing); never catch `Throwable` or `Error` around application logic; never leave empty `catch` blocks without explicit justification.
+- **Do not report** minor line-wrapping, indentation, or import-sorting differences when Spotless/Checkstyle ran cleanly on the file, and do not flag `@Autowired` field injection inside `@SpringBootTest` / `@WebMvcTest` test classes where field injection is idiomatic.
 
 #### Java / Spring Boot Test Hygiene & Annotation Discipline
 When reviewing `*Test.java`, `*UnitTest.java`, `*IntegrationTest.java`, or `*ContractTest.java` files in Java / Spring Boot microservices, strictly enforce the following 5 rules (flag violations as P1 blocking issues):
@@ -76,3 +86,4 @@ Flag confirmed violations in changed hunks as `P0`/`P1` blocking issues after ve
 - **Swallowed Broker / Feign Failures (`P1`)**: Catching `Exception` around async publishes or downstream HTTP calls and logging-only without DLQ routing, outbox retry state, or propagation.
 - **Breaking Event / REST Schema Evolution (`P1`)**: Renaming, re-typing, or dropping non-optional DTO/Avro/Protobuf fields without preserving backward-compatible defaults or staging an Expand-and-Contract rollout.
 - **Missing W3C `traceparent` Propagation (`P2`/`P1`)**: Producing or consuming Pulsar/Kafka batches without per-message trace context extraction (never bind an entire message batch to a single parent span).
+- **Java 21 Virtual Thread Pinning & `ThreadLocal` Bloat (`P1`/`P2`)**: Holding `synchronized` monitor locks across blocking socket, JDBC, or file I/O on virtual threads pins carrier threads on Java 21–23 (use `ReentrantLock` for blocking guards); avoid pooling virtual threads in fixed-size pools or storing heavy mutable buffers in per-virtual-thread `ThreadLocal`s.

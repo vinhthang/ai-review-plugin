@@ -1,19 +1,13 @@
 #### Cargo Manifest Hygiene
-- Avoid introducing wildcard dependency versions such as `*`; use an explicit compatible version requirement
-- Avoid unpinned `git` dependencies in production crates unless a `rev`, `tag`, or documented policy makes the source reproducible
-- Keep dependencies in the narrowest appropriate section: `dependencies`, `dev-dependencies`, `build-dependencies`, or target-specific dependencies
-- Prefer workspace-managed versions and features in multi-crate repositories when the surrounding manifest already uses workspace inheritance
+- **Wildcard & Unpinned Dependencies (`P1`)**: Avoid introducing wildcard dependency versions (`*`) or unpinned `git` dependencies without an explicit `rev` or `tag` in production crates.
+- **Section Scoping (`P1`/`P2`)**: Keep dependencies in the narrowest appropriate section (`[dependencies]`, `[dev-dependencies]`, `[build-dependencies]`, or `[target.'cfg(...)'.dependencies]`); flag test-only crates placed under `[dependencies]`.
+- **Workspace Inheritance (`P2`)**: Prefer `workspace = true` inheritance in multi-crate repositories when the surrounding workspace manifest defines shared dependencies or lints.
 
-#### Edition, MSRV, and Resolver
-- New packages should declare an explicit `edition`
-- Library crates should declare `rust-version` when the repository has a minimum supported Rust version policy
-- Workspaces using feature resolver v2 or newer should avoid accidentally falling back to legacy feature unification
+#### Edition, MSRV, Features & Lint Suppressions
+- **Edition & Resolver (`P2`)**: New crates should declare an explicit `edition`; library crates in MSRV-governed repos should declare `rust-version`; workspace roots should use `resolver = "2"` (or `"3"` on edition 2024).
+- **Additive Feature Flags (`P1`/`P2`)**: Features must be strictly additive (`feat/dep` without disabling behavior); avoid heavy default features such as `tokio = { features = ["full"] }` inside reusable library crates when minimal features suffice.
+- **Blanket `[lints]` Suppressions (`P1`)**: Flag newly added `[lints.rust]` / `[lints.clippy]` rules disabling `unsafe_code = "allow"` or muting correctness/concurrency lints crate-wide without an explicit rationale.
 
-#### Feature Flags
-- Features should be additive and should not disable behavior in dependent crates
-- Optional dependencies should be exposed through intentional feature names rather than leaking internal dependency names when that would become public API
-- Default features should stay small for libraries; avoid enabling heavy optional integrations by default without a clear reason
-
-#### Release and Metadata
-- Published crates should include accurate `license` or `license-file`, `repository`, `description`, and relevant include/exclude settings
-- Avoid accidentally packaging generated artifacts, credentials, local paths, test fixtures with secrets, or large binary assets
+#### Release, Metadata & Exclusions
+- **Published Crate Hygiene (`P2`)**: Published crates should declare accurate `license`/`license-file`, `description`, `repository`, and `include`/`exclude` filters so credentials, fixtures, or build artifacts are not packaged.
+- **Do not report** `workspace = true` fields lacking explicit versions, intra-workspace `path = "../..."` sibling crate dependencies, or test-helper/panic utilities under `[dev-dependencies]`.

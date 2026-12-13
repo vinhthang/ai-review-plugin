@@ -1,6 +1,6 @@
 ---
 name: spec-review
-description: An on-demand skill that performs a rigorous architectural peer review on design specifications in docs/specs/.
+description: An on-demand skill that performs a rigorous architectural peer review on design specifications in docs/specs/. Don't use for authoring new specs (use spec-driven) or reviewing code diffs (use code-review).
 ---
 # Spec-Review Protocol
 
@@ -10,7 +10,7 @@ The `spec-review` skill conducts an adversarial architectural peer review of a d
 - **Step 1: Set Clear Goals:** Verify specification requirements against user intent established in `Antigravity Disambiguation (/grill-me)`.
 - **Step 2: Don't Tolerate Problems:** Rigorously identify structural flaws. Zero tolerance for deferred defect backlogs; resolve all issues directly.
 - **Step 3: Root Cause Diagnosis:** Isolate root causes grounded in repository evidence per `attention-guard/rules/AGENTS.md`.
-- **Step 4: Deterministic Design:** Formalize verifiable specifications ready for planning in `Antigravity Planning Mode (implementation_plan.md)`.
+- **Step 4: Deterministic Design:** Formalize verifiable specifications ready for planning in `Antigravity Planning Mode` (inline plan + tool-only `ask_question` `"(Recommended) Proceed"` when `exit_plan_mode` Plan Mode is active, or `implementation_plan.md` when `exit_plan_mode` is absent).
 - **Step 5: Execution Accountability:** Human authorization gate governed by `attention-guard/rules/AGENTS.md`.
 
 ```mermaid
@@ -37,7 +37,7 @@ stateDiagram-v2
    - Fallback: Scan recursively across `docs/specs/**/spec.md` and `docs/specs/*.md` (excluding `INDEX.md`) sorted by `mtime` descending.
 2. **Execute Audit:** Run the isolated review engine via `<plugin-dir>/scripts/peer_review.py` (`~/.gemini/config/plugins/ai-review-plugin/scripts/peer_review.py`):
    ```bash
-   rtk python3 <plugin-dir>/scripts/peer_review.py --target <resolved_spec> --mode spec --repo <repo_root> --output-file review.json [--prior-review <path>]
+   python3 <plugin-dir>/scripts/peer_review.py --target <resolved_spec> --mode spec --repo <repo_root> --output-file review.json [--prior-review <path>]
    ```
    *(Run `run_command` with `WaitMsBeforeAsync: 10000, NotificationTimeoutSeconds: 180` and end the turn if backgrounded—never poll with timers.)*
 3. **Evaluate Verdict:**
@@ -61,7 +61,7 @@ stateDiagram-v2
 ### Governance
 1. **Human Gate Presentation:** Present the review verdict and findings dashboard to the user.
 2. **User Authorization Gate (`attention-guard/rules/AGENTS.md`):** Await explicit user action:
-   - **`5. Approved` ("Proceed"):** Authorize proceeding to planning (`Antigravity Planning Mode (implementation_plan.md)`).
+   - **`5. Approved` ("Proceed"):** Authorize proceeding to planning (inline chat plan + `exit_plan_mode(plan=...)` when `exit_plan_mode` is active, or `implementation_plan.md` when absent).
    - **`6. Guided Retry`:** User provides direction; reset `escalation_counter = 0`.
    - **`7. Rejected`:** User rejects specification.
 3. **Audit Ledger Persistence:**

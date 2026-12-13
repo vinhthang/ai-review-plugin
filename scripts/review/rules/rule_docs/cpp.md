@@ -1,71 +1,24 @@
-#### Obvious Typos or Spelling Errors
-- Spelling errors in variable names, constant names, or function names at their declaration sites; do not report spelling errors at call sites
-- Strings in log messages or exception messages containing spelling errors that affect readability
+#### C++ Review Principles
+> Favor precision over recall: report only real lifetime, UB, concurrency, ownership, or API defects introduced in the changed code and verified in surrounding callers. Respect repository-local `.clang-format`, `.clang-tidy`, and CMake/Meson warning flags first; treat UB, memory safety, and concurrency bugs as P0/P1 blocking and idiom polish as P2 advisory.
 
-#### Dead Code
-- Code blocks that can never be reached (e.g., branches where the condition is always false, code after a return statement)
-- Variables that are declared but never read or referenced
-- Large blocks of commented-out code (with no apparent intent to preserve)
+Before flagging non-local ownership, lifetime, or threading issues, inspect callers, destructors, and lock scopes via `read_file` and repository search (`rg` / `ast-grep` / `codegraph_*`). Do not duplicate formatting or warning diagnostics already emitted by `clang-tidy` or `cppcheck` unless the diff causes a concrete runtime consequence.
 
-#### Smart Pointer Usage
-**Key checks:**
-- Prefer `std::unique_ptr` for managing exclusively owned resources
-- Use `std::shared_ptr` for managing shared resources
-- Avoid using raw pointers to manage dynamic memory
-- Use `std::weak_ptr` correctly to break circular references
+#### Lifetime, Ownership & Dangling Views
+- **Dangling non-owning views (`P0`/`P1`)**: Returning or storing `std::string_view`, `std::span`, or `const T&` bound to a temporary (`std::string`, function return value, concatenated expression) or a short-lived local buffer causes use-after-free.
+- **Container iterator/reference invalidation (`P1`)**: Holding iterators, pointers, or references across `std::vector::push_back`/`emplace_back`/`erase`/`rehash`, or mutating `std::unordered_map` while iterating.
+- **RAII & Rule of 0 / 3 / 5 (`P1`)**: Classes owning raw pointers, file descriptors, or C handles (`fopen`, `malloc`, OS handles) without custom destructor + deleted/implemented copy/move operations (or `std::unique_ptr` with custom deleter); polymorphic base classes missing a `virtual` (or `protected` non-virtual) destructor when deleted through base pointers.
+- **Do not report** raw non-owning observer pointers (`T*`) or `std::string_view`/`std::span` parameters when lifetime strictly outlives the synchronous call.
 
-**Example:**
-```cpp
-// Bad: using raw pointers
-Widget* widget = new Widget();
-delete widget; // easy to forget or skipped during exceptions
+#### Undefined Behavior, Bounds & Numeric Conversions
+- **Out-of-bounds & unchecked spans (`P0`/`P1`)**: Indexing C arrays, `std::vector`, or `std::span` with unvalidated sizes, off-by-one loops, or `memcpy`/`memmove` with null/overlapping/oversized byte counts.
+- **Signed/unsigned narrowing & overflow (`P1`)**: Comparing signed `int` with `size_t`, implicit narrowing (`size_t` -> `int`/`uint32_t`), signed integer overflow (UB), shifting negative values or by `>=` bit width, or `std::atoi` on untrusted input instead of `std::from_chars`.
+- **Strict aliasing & uninitialized reads (`P1`)**: Type-punning via `reinterpret_cast<T*>` instead of `std::bit_cast` / `std::memcpy`, uninitialized class/struct members read before assignment, or dereferencing `std::optional` (`*opt` / `.value()`) without checking `has_value()`.
 
-// Good: using smart pointers
-auto widget = std::make_unique<Widget>();
-// automatically destroyed, exception-safe
-```
+#### Concurrency & Synchronization
+- **Lock ordering & guard lifetime (`P1`)**: Acquiring multiple mutexes in inconsistent order across paths (use `std::scoped_lock(m1, m2)`), holding locks across blocking I/O or user callbacks, or constructing an unnamed lock guard (`std::lock_guard<std::mutex>(m);`) that immediately destructs.
+- **Condition variables & atomics (`P1`)**: `cv.wait(lock)` without a predicate loop (spurious wakeups / missed notifications), or unsynchronized concurrent read/write on non-atomic shared state.
+- **Do not report** local stack state or single-threaded components without evidence of concurrent access.
 
-#### RAII Principle
-**Key checks:**
-- Resources are acquired in constructors
-- Resources are released in destructors
-- Use stack objects to manage resources
-- Avoid manual resource management
-
-#### STL Containers and Algorithms
-**Key checks:**
-- Prefer STL containers over raw arrays
-- Use STL algorithms instead of hand-written loops
-- Choose the appropriate container type
-- Understand the performance characteristics of containers
-
-**Example:**
-```cpp
-// Bad: hand-written loop
-std::vector<int> vec = {1, 2, 3, 4, 5};
-for (int i = 0; i < vec.size(); ++i) {
-    vec[i] *= 2;
-}
-
-// Good: using algorithms
-std::transform(vec.begin(), vec.end(), vec.begin(),
-               [](int x) { return x * 2; });
-```
-
-#### The auto Keyword
-**Key checks:**
-- Use auto when the type is complex
-- Avoid overusing auto for simple types
-- Use auto& and const auto& to avoid unnecessary copies
-
-#### Exception Handling Completeness
-**Key checks:**
-- Catch specific exception types rather than using ...
-- Do not silently ignore errors in exception handlers
-
-#### const Correctness
-**Key checks:**
-- Apply const to member functions where appropriate
-- Pass parameters by const reference
-- Correct placement of const for pointers and references
-- Use const member variables judiciously
+#### Modern C++17/20 & CppCoreGuidelines Conventions
+- **Value passing, `const` & error contracts (`P2`)**: Mark non-mutating member functions `const`; pass read-only non-trivial types by `const T&` (or `std::string_view`/`std::span` for contiguous views); avoid `catch (...)` that swallows exceptions silently without logging/rethrowing or `noexcept` violations that call `std::terminate`.
+- **Dead code & spelling (`P2`)**: Flag unreachable branches, unread locals, and declaration-site identifier typos only in changed hunks.

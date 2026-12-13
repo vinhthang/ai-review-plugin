@@ -1,7 +1,7 @@
 #### Go Review Principles
 > Favor precision over recall: report only defects that are likely real in the changed code and its reachable context. A false positive costs reviewer trust. Treat correctness and security findings as blocking; style-only suggestions are non-blocking. Focus on language-specific risks that ordinary formatting and deterministic tooling do not already cover.
 
-Before reporting a non-local claim, use `file_read` and `code_search` to establish the relevant call sites, ownership, synchronization, and input boundaries. Do not infer concurrent invocation, attacker control, resource ownership, or an error contract solely from a function name or package import. Do not duplicate findings that `go vet`, Staticcheck, `go test -race`, the compiler, or `gofmt` can determine reliably unless the diff shows a concrete user-visible consequence those tools will not express.
+Before reporting a non-local claim, use `read_file` and repository search (`rg` / `ast-grep` / `codegraph_*`) to establish the relevant call sites, ownership, synchronization, and input boundaries. Do not infer concurrent invocation, attacker control, resource ownership, or an error contract solely from a function name or package import. Do not duplicate findings that `go vet`, Staticcheck, `go test -race`, the compiler, or `gofmt` can determine reliably unless the diff shows a concrete user-visible consequence those tools will not express.
 
 #### Errors, Panics, and API Contracts
 - Errors returned from calls that are ignored, overwritten, or converted into success/default values that hide a failed operation. A deliberately best-effort operation is acceptable only when the ignored failure is safe and documented or evident from the context.
@@ -83,3 +83,11 @@ Respect repository-local `.golangci.yml`, `staticcheck.conf`, and `go.mod` langu
 - **Naive Retries Without Idempotency (`P1`)**: Retrying non-GET HTTP/gRPC/broker operations without forwarding an `Idempotency-Key` header/property or bounding attempts with exponential backoff + jitter + `ctx.Done()` selection.
 - **Lost OpenTelemetry `traceparent` Across Async Boundaries (`P1`)**: Publishing or consuming Kafka/Pulsar messages without `otel.GetTextMapPropagator().Inject(ctx, carrier)` / `Extract(ctx, carrier)` per individual message, or detaching spans onto `context.Background()` on request paths.
 - **Breaking Wire/API Contracts (`P1`)**: Altering Protobuf field numbers/types or removing JSON fields on exported service payloads without `buf breaking` / `oasdiff` verification.
+
+#### `go.mod` & Module Boundary Hygiene
+- **Local `replace` & Module Versioning (`P1`)**: Flag newly added local `replace ... => ../...` directives left accidentally in PRs, `v2+` modules missing the `/v2` major-version suffix, or unintended `go` / `toolchain` directive bumps that break CI toolchains.
+- **Do not report** established monorepo relative `replace` entries that are unchanged or consistent with sibling modules.
+
+#### Structured Logging (`log/slog` / `zap`) & `//nolint` Discipline
+- **Dangling `slog` Key-Value Pairs & Secret Leaks (`P1`)**: Calling `slog.Info`/`Warn`/`Error` with an odd number of trailing key-value arguments (emitting `!BADKEY` at runtime) or logging secrets/tokens/credentials.
+- **Scoped Suppressions (`P2`, or `P1` when hiding a real race/error bug)**: Bare `//nolint` disables every linter on the line; require explicit linter names and a rationale (`//nolint:errcheck // best-effort close`).

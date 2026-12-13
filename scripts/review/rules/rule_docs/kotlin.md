@@ -1,7 +1,7 @@
 #### Kotlin & Android Review Principles
 > Favor precision over recall: report only real correctness, concurrency, lifecycle, memory-leak, security, or test-isolation defects introduced in changed code. Respect repository-local `detekt.yml`, `.editorconfig` (`ktlint_*`), and `lint.xml` configurations first when present; treat correctness/lifecycle/security violations as P0/P1 blocking and pure idiomatic polish as P2 advisory.
 
-Before flagging non-local threading, lifecycle, or nullability issues, inspect surrounding callers, coroutine scopes, and Java/JNI boundaries via `file_read` or `code_search`. Do not duplicate `ktlint` or `detekt` formatting warnings unless they affect runtime behavior.
+Before flagging non-local threading, lifecycle, or nullability issues, inspect surrounding callers, coroutine scopes, and Java/JNI boundaries via `read_file` or repository search (`rg` / `ast-grep` / `codegraph_*`). Do not duplicate `ktlint` or `detekt` formatting warnings unless they affect runtime behavior.
 
 #### Null Safety, Platform Types & Type Contracts
 - **Non-null assertion (`!!`) on reachable nullable inputs**: Flag `!!` on network DTOs, `Intent` extras, `Bundle` arguments, database cursors, or user input where `null` is reachable at runtime; prefer safe calls (`?.`), Elvis (`?:`), `requireNotNull(...)` with clear invariant messages, or early return.

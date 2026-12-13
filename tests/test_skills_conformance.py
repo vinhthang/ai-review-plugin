@@ -22,7 +22,7 @@ def test_spec_review_skill_conformance():
     assert "docs/tech_debt" not in content, "Must not relegate issues to docs/tech_debt"
     assert "attention-guard/rules/AGENTS.md" in content, "Must cite attention-guard/rules/AGENTS.md"
     assert "(Diagnostician)" not in content, "Must not cite removed (Diagnostician) role"
-    assert "Antigravity Planning Mode (implementation_plan.md)" in content, "Must connect with Antigravity Planning Mode (implementation_plan.md)"
+    assert "Antigravity Planning Mode" in content and "implementation_plan.md" in content and "exit_plan_mode" in content, "Must connect with Antigravity Planning Mode and exit_plan_mode"
     assert "rules/explicit-approval.md" not in content, "Must not reference deleted rules/explicit-approval.md"
     assert "rules/agent-delegation.md" not in content, "Must not cite outdated rules/agent-delegation.md"
 
@@ -62,7 +62,7 @@ def test_design_review_skill_conformance():
     assert "docs/tech_debt" not in content, "Must not relegate issues to docs/tech_debt"
     assert "attention-guard/rules/AGENTS.md" in content, "Must cite attention-guard/rules/AGENTS.md"
     assert "(Diagnostician)" not in content, "Must not cite removed (Diagnostician) role"
-    assert "Antigravity Planning Mode (implementation_plan.md)" in content, "Must standardize on Antigravity Planning Mode (implementation_plan.md)"
+    assert "Antigravity Planning Mode" in content and "implementation_plan.md" in content and "exit_plan_mode" in content, "Must standardize on Antigravity Planning Mode and exit_plan_mode"
     assert "rules/explicit-approval.md" not in content, "Must not reference deleted rules/explicit-approval.md"
     assert "rules/reasoning-quality.md" not in content, "Must not reference deleted rules/reasoning-quality.md"
     assert "rules/agent-delegation.md" not in content, "Must not cite outdated rules/agent-delegation.md"

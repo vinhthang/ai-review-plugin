@@ -14,7 +14,7 @@
     ".github/**/*.{yaml,yml}": "github_config.md",
     "**/*.{yaml,yml}": "yaml.md",
     "**/*.java": "java.md",
-    "**/*.go": "go.md",
+    "**/{*.go,go.mod}": "go.md",
     "**/*.{ftl,ftlh,ftlx}": "freemarker.md",
     "**/*.{hbs,mustache}": "handlebars_mustache.md",
     "**/*.{jinja2,j2}": "jinja.md",

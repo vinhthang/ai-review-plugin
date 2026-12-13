@@ -1,6 +1,6 @@
 ---
 name: design-review
-description: An on-demand skill that implements the Autonomous Multi-Model Planning Protocol aligned with Ray Dalio's 5-Step Process and Antigravity Engineering Philosophy.
+description: An on-demand skill that implements the Autonomous Multi-Model Planning Protocol aligned with Ray Dalio's 5-Step Process and Antigravity Engineering Philosophy. Don't use for code diffs (use code-review or pr-agent-review) or spec.md reviews (use spec-review).
 ---
 # Design-Review Protocol
 
@@ -10,7 +10,7 @@ The `design-review` skill evaluates an architectural design document within the 
 - **Step 1: Set Clear Goals:** Ensure architectural design traces to goals established in `Antigravity Disambiguation (/grill-me)` and `spec.md`.
 - **Step 2: Don't Tolerate Problems:** Rigorously eliminate design flaws; zero tolerance for deferred debt or unaddressed defects.
 - **Step 3: Root Cause Diagnosis:** Isolate root causes grounded in repository evidence per `attention-guard/rules/AGENTS.md`.
-- **Step 4: Deterministic Design:** Structure implementation plans via `Antigravity Planning Mode (implementation_plan.md)` with concise pointer briefs.
+- **Step 4: Deterministic Design:** Structure implementation plans via `Antigravity Planning Mode` (inline plan + tool-only `ask_question` `"(Recommended) Proceed"` when `exit_plan_mode` Plan Mode is active, or `implementation_plan.md` when `exit_plan_mode` is absent) with concise pointer briefs.
 - **Step 5: Execution Accountability:** Pragmatic execution (direct Primary Agent or `invoke_subagent` / `run_workflow` / `swarm`) strictly gated by `attention-guard/rules/AGENTS.md`.
 
 ```mermaid
@@ -38,7 +38,7 @@ stateDiagram-v2
 2. **Spec Precondition Check:** Ensure governing `spec.md` is present and approved. If missing, halt with escalation unless explicitly running with `--no-spec` for standalone plans.
 3. **Execute Audit:** Run the isolated review engine via `<plugin-dir>/scripts/peer_review.py` (`~/.gemini/config/plugins/ai-review-plugin/scripts/peer_review.py`):
    ```bash
-   rtk python3 <plugin-dir>/scripts/peer_review.py --target <resolved_design> --mode design --repo <repo_root> --spec <resolved_spec> --output-file review.json [--prior-review <path>]
+   python3 <plugin-dir>/scripts/peer_review.py --target <resolved_design> --mode design --repo <repo_root> --spec <resolved_spec> --output-file review.json [--prior-review <path>]
    ```
    *(Run `run_command` with `WaitMsBeforeAsync: 10000, NotificationTimeoutSeconds: 180` and end the turn if backgrounded—never poll with timers.)*
 4. **Evaluate Verdict:**
@@ -56,7 +56,7 @@ stateDiagram-v2
    - For disputed findings, append evidence-backed technical rationale to the prior review context.
    - Do NOT run multi-turn debate loops; inject rebuttal directly into `--prior-review`.
 4. **Escalation Ceiling:**
-   - If `escalation_counter < 3`: Apply design amendment, mirror to `implementation_plan.md`, and transition back to **Audit** (`3. Re-Audit Loop`) with `--prior-review`.
+   - If `escalation_counter < 3`: Apply design amendment, mirror to `implementation_plan.md` (or inline chat plan when `exit_plan_mode` Plan Mode is active), and transition back to **Audit** (`3. Re-Audit Loop`) with `--prior-review`.
    - If `escalation_counter >= 3`: Stop autonomous loops and transition directly to **Governance** (`4. Escalated`).
 
 ### Governance
