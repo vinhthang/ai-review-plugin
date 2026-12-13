@@ -11,8 +11,8 @@ Enforces rigorous architectural peer reviews for specifications and designs alon
 </description>
 
 <constraints>
-- **Direct Single-Agent `code-review` & Zero Repo Pollution**:
-  - Execute `code-review` directly inside the active agent using `~/.gemini/config/plugins/ai-review-plugin/skills/code-review/scripts/prepare_code_review.py` (not `plugins/ai-review-plugin/scripts/`; local diff, repo-config discovery, scoped read-only CLI linters, and distilled language conventions) without spawning subagents or external review engines.
+- **Scoped `code-review` & Zero Repo Pollution**:
+  - Execute `code-review` in-process for `1–3` files (`<150k` context) via `~/.gemini/config/plugins/ai-review-plugin/skills/code-review/scripts/prepare_code_review.py` (not `plugins/ai-review-plugin/scripts/`); offload `>=4` files or `>150k`-token sessions to read-only `diff-auditor` (never `peer_review.py`).
   - Report `code-review` findings directly in chat (or Brain Artifacts when extensive); never write `review.md`, `review.json`, `.code-review/`, or `docs/adr/` files into target repositories.
 - **Sandbox Isolation for Engine-Backed Spec & Design Reviews**:
   - Engine-backed `spec-review` and `design-review` passes (`scripts/peer_review.py`) execute in isolated repo sandboxes with verdict leak tripwires (`assert_no_verdict_leaks`).
