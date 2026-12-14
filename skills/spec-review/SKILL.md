@@ -66,4 +66,4 @@ stateDiagram-v2
    - **`7. Rejected`:** User rejects specification.
 3. **Audit Ledger Persistence:**
    - Archive the review record to `docs/specs/<feature-id>/reviews/spec-v<N>.json`.
-   - Update feature status and review link in `docs/specs/INDEX.md`.
+   - Synchronize `docs/specs/INDEX.md` by keeping `Status` matched to `spec.md` (record approval in `spec.md` `## Approvals and lifecycle history`) and appending/updating `([review](./<feature-id>/reviews/spec-v<N>.json))` after `[spec](./<feature-id>/spec.md)`.

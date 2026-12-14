@@ -156,7 +156,7 @@ class TestGovernanceEscapedPipes:
             updated = index_path.read_text(encoding="utf-8")
             assert "Approved" in updated
             assert "Title with \\| escaped pipe" in updated
-            assert "[Spec](feat-escaped/reviews/design-v1.json)" in updated
+            assert "[Spec](feat-escaped/spec.md) ([review](feat-escaped/reviews/design-v1.json))" in updated
 
 
 class TestSub500LineLimits:
